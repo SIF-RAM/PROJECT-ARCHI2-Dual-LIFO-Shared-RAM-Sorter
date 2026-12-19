@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subcircuit Documentation — Two-LIFO Shared RAM Sorting System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/*
+  Tier 3 · Utilitarian (Subcircuit Reference Sheet)
+  Hero: compact answer-first title + course/file metadata
+  Section order: 5 circuit documentation entries in asymmetric split rows (main, ROM_Unit, RAM_Stack_Manager, Datapath, Control_Unit) + Signal Reference Table
+  Fonts: Space Grotesk (headings), IBM Plex Sans (body), IBM Plex Mono (circuit names, pins, bit formulas)
+  Palette: Cool Technical Grey (#F4F6F8) surface, Ink (#0F172A), Ink2 (#334155), Mute (#475569), Hair (#CBD5E1), Cobalt (#1D4ED8 / #1E3A8A), Emerald (#0F766E / #115E59)
+  Image radius: 0px (typography + open table only)
+  Emphasis moment: Compact title header
+  Signature element: Asymmetric circuit-by-circuit specification strips
+  Chart types: None (focused textual documentation reference)
+*/
+
+:root {
+  --paper: #F4F6F8;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --accent-2: #0F766E;
+  --accent-2-text: #115E59;
+  --pad-x: clamp(24px, 10.4vw, 112px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  padding: 56px var(--pad-x) 84px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+h1, h2, h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  color: var(--ink);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+h1 {
+  font-size: clamp(34px, 3.8vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  max-width: 24ch;
+}
+
+.deck {
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink2);
+  max-width: 66ch;
+}
+
+.meta-line {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+h2 {
+  font-size: clamp(22px, 2.2vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+p {
+  margin: 0 0 12px;
+  color: var(--ink2);
+  max-width: 68ch;
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.88em;
+  color: var(--accent-text);
+  background: #E2E8F0;
+  padding: 1px 5px;
+}
+
+.circuit-list {
+  margin-top: 40px;
+  border-top: 2px solid var(--ink);
+}
+
+.circuit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 24px 44px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--hair);
+  align-items: start;
+}
+
+.circuit-row:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+
+.circuit-id {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--accent-text);
+  margin: 0 0 6px;
+}
+
+.circuit-role {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+
+.pin-summary {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--mute);
+  margin: 0;
+}
+
+.detail-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 68ch;
+}
+
+.detail-list li {
+  position: relative;
+  padding-left: 16px;
+  margin-bottom: 8px;
+  color: var(--ink2);
+}
+
+.detail-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 5px;
+  height: 5px;
+  background: var(--accent-2);
+}
+
+.sec-s {
+  margin-top: 56px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 18px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+thead th {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  padding: 10px 12px 10px 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+tbody td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink2);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-bottom: 1px solid var(--ink);
+}
+
+.mono {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+@media screen and (max-width: 820px) {
+  .circuit-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media print {
+  @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+  :root { --pad-x: 4mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+  *:not(.img-wrap) { overflow: visible !important; }
+  * { white-space: normal !important; }
+  section, .sec, .sec-s { margin-top: 32px !important; }
+  table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+  img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+  pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+  tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child), .circuit-row { break-inside: avoid; }
+  h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+  main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+  <header>
+    <h1>Circuit-by-circuit documentation for the two-LIFO shared RAM sorter</h1>
+    <p class="deck">
+      Functional explanation of the top-level circuit and all four subcircuits implemented in Logisim for Computer Architecture II (NSCS, 2026–2027).
+    </p>
+    <p class="meta-line">
+      Course Instructor: Nassima Kadri &middot; File format: <code>Sif_Ramdani_B_3.circ</code>
+    </p>
+  </header>
+
+  <section class="circuit-list" aria-label="Subcircuit documentation">
+
+    <article class="circuit-row">
+      <div>
+        <div class="circuit-id">main</div>
+        <div class="circuit-role">Top-level system integration</div>
+        <p class="pin-summary">
+          Controls: CLK, RST<br>
+          Outputs: Hex Display, EMPTY1, EMPTY2, FULL1, FULL2, DONE
+        </p>
+      </div>
+      <div>
+        <p>
+          Instantiates <code>ROM_Unit</code>, <code>RAM_Stack_Manager</code>, <code>Datapath</code>, and <code>Control_Unit</code> as modular blocks driven by one shared clock (<code>CLK</code>) and synchronous reset (<code>RST</code>). All inter-module data, address, and control buses are routed through labeled tunnels for readability.
+        </p>
+        <ul class="detail-list">
+          <li><strong>Status LEDs:</strong> Continuously report <code>EMPTY1</code>, <code>EMPTY2</code>, <code>FULL1</code>, <code>FULL2</code>, and completion (<code>DONE</code>).</li>
+          <li><strong>Hexadecimal Display:</strong> Connected to <code>DISP_OUT[3:0]</code>, showing only the final sorted sequence in ascending order from smallest to largest.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="circuit-row">
+      <div>
+        <div class="circuit-id">ROM_Unit</div>
+        <div class="circuit-role">Input sequence storage &amp; auto-increment</div>
+        <p class="pin-summary">
+          In: CLK, RST, NEXT<br>
+          Out: X[3:0], END
+        </p>
+      </div>
+      <div>
+        <p>
+          Holds up to 16 unsigned 4-bit input numbers inside a <strong>16&times;5 ROM</strong> paired with a 4-bit up-counter (<code>ROM_ADDR</code>). A 5-bit splitter separates each stored word into its 4-bit numeric value and its 1-bit end-of-sequence flag.
+        </p>
+        <ul class="detail-list">
+          <li><strong>Word encoding:</strong> Bits <code>[3:0]</code> carry the unsigned integer <code>X</code> (<code>0x0</code>–<code>0xF</code>); bit <code>[4]</code> is <code>END</code>, where <code>END = 1</code> marks the last valid number (add <code>0x10</code> in hex to the final entry).</li>
+          <li><strong>Automatic advance:</strong> On every rising <code>CLK</code> edge where <code>NEXT = 1</code>, the counter increments by 1 to expose the next ROM word.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="circuit-row">
+      <div>
+        <div class="circuit-id">RAM_Stack_Manager</div>
+        <div class="circuit-role">Independent dual-LIFO addressing &amp; flags</div>
+        <p class="pin-summary">
+          In: CLK, RST, C1_EN, C1_DOWN, C2_EN, C2_DOWN, ADDR_SEL[1:0]<br>
+          Out: RAM_ADDR[3:0], EMPTY1, EMPTY2, FULL1, FULL2
+        </p>
+      </div>
+      <div>
+        <p>
+          Manages both LIFO structures independently inside a single 16-word RAM address space using two <strong>5-bit up/down counters</strong> (<code>C1</code> and <code>C2</code>, values <code>0</code>–<code>16</code>). LIFO1 starts at address <code>0x0</code> and grows upward; LIFO2 starts at address <code>0xF</code> and grows downward.
+        </p>
+        <ul class="detail-list">
+          <li><strong>Address selection (<code>ADDR_SEL</code>):</strong> <code>00</code> = <code>Push1</code> (<code>C1[3:0]</code>), <code>01</code> = <code>Top1</code> (<code>(C1 - 1)[3:0]</code>), <code>10</code> = <code>Push2</code> (<code>~C2[3:0]</code> = <code>15 - C2</code>), and <code>11</code> = <code>Top2</code> (<code>~(C2 - 1)[3:0]</code> = <code>16 - C2</code>).</li>
+          <li><strong>Non-overlap &amp; status flags:</strong> 5-bit unsigned comparators assert <code>EMPTY1</code> when <code>C1 = 0</code>, <code>EMPTY2</code> when <code>C2 = 0</code>, and <code>FULL1 = FULL2 = 1</code> when <code>C1 + C2 = 16</code> so the two stacks can never overwrite each other.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="circuit-row">
+      <div>
+        <div class="circuit-id">Datapath</div>
+        <div class="circuit-role">Shared RAM, temporary storage &amp; comparison</div>
+        <p class="pin-summary">
+          In: CLK, RST, X_IN[3:0], RAM_ADDR[3:0], LD_X, LD_T, DISP_EN, RAM_WE, DATA_SEL<br>
+          Out: GT, DISP_OUT[3:0]
+        </p>
+      </div>
+      <div>
+        <p>
+          Houses the shared <strong>16&times;4 RAM</strong> (configured with separate load and store ports to avoid bus contention), three 4-bit registers, a 2:1 write-data multiplexer, and a 4-bit unsigned comparator.
+        </p>
+        <ul class="detail-list">
+          <li><strong>Temporary registers:</strong> <code>REG_X</code> holds the current ROM value (loaded on <code>LD_X</code>); <code>REG_T</code> holds the element read from RAM during transfers (loaded on <code>LD_T</code>); <code>REG_DISP</code> latches sorted outputs exclusively during display (loaded on <code>DISP_EN</code>).</li>
+          <li><strong>Comparison &amp; write mux:</strong> The 4-bit <strong>unsigned</strong> comparator asserts <code>GT = 1</code> when <code>REG_T &gt; REG_X</code>. <code>DATA_SEL</code> routes either <code>REG_X</code> (<code>0</code>) or <code>REG_T</code> (<code>1</code>) into RAM <code>Data In</code> when <code>RAM_WE = 1</code>.</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="circuit-row">
+      <div>
+        <div class="circuit-id">Control_Unit</div>
+        <div class="circuit-role">10-state synchronous finite state machine</div>
+        <p class="pin-summary">
+          In: CLK, RST, END, EMPTY1, EMPTY2, GT<br>
+          Out: NEXT, LD_X, LD_T, DISP_EN, RAM_WE, DATA_SEL, ADDR_SEL[1:0], C1/C2 controls, DONE
+        </p>
+      </div>
+      <div>
+        <p>
+          Coordinates every fetch, comparison, RAM transfer, counter update, and display step using a 4-bit <code>STATE</code> register (<code>S0</code>–<code>S9</code>), a 1-bit <code>END_REG</code> latch, a 4:16 decoder, a 16:1 next-state multiplexer, and combinational output gates. Every stack-to-stack move is split into a Read cycle followed by a Write cycle to guarantee clean synchronization.
+        </p>
+        <ul class="detail-list">
+          <li><strong>Insertion sort loop (<code>S0</code>–<code>S5</code>):</strong> Fetches <code>X</code> (<code>S0</code>), moves elements larger than <code>X</code> from LIFO1 to LIFO2 (<code>S1</code>–<code>S2</code>), pushes <code>X</code> into LIFO1 (<code>S3</code>), and restores LIFO2 back onto LIFO1 (<code>S4</code>–<code>S5</code>).</li>
+          <li><strong>Reversal &amp; output (<code>S6</code>–<code>S9</code>):</strong> Once <code>END_REG = 1</code> and LIFO2 is empty, transfers all sorted elements from LIFO1 to LIFO2 (<code>S6</code>–<code>S7</code>), pops LIFO2 sequentially to <code>REG_DISP</code> in ascending order (<code>S8</code>), and holds <code>DONE = 1</code> (<code>S9</code>).</li>
+        </ul>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="sec-s">
+    <h2>Quick signal convention reference</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Signal</th>
+            <th>Width</th>
+            <th>Source &rarr; Destination</th>
+            <th>Active Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">ADDR_SEL</td>
+            <td class="mono">2-bit</td>
+            <td>Control_Unit &rarr; RAM_Stack_Manager</td>
+            <td><code>00</code> Push1, <code>01</code> Top1, <code>10</code> Push2, <code>11</code> Top2</td>
+          </tr>
+          <tr>
+            <td class="mono">DATA_SEL</td>
+            <td class="mono">1-bit</td>
+            <td>Control_Unit &rarr; Datapath</td>
+            <td><code>0</code> writes <code>REG_X</code> to RAM; <code>1</code> writes <code>REG_T</code> to RAM</td>
+          </tr>
+          <tr>
+            <td class="mono">C1_DOWN / C2_DOWN</td>
+            <td class="mono">1-bit</td>
+            <td>Control_Unit &rarr; RAM_Stack_Manager</td>
+            <td><code>0</code> counts UP (push); <code>1</code> counts DOWN (pop) when enabled</td>
+          </tr>
+          <tr>
+            <td class="mono">DISP_EN</td>
+            <td class="mono">1-bit</td>
+            <td>Control_Unit &rarr; Datapath</td>
+            <td>High only in <code>S8</code> while <code>EMPTY2 = 0</code>, isolating final sorted digits</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
